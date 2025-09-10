@@ -1,0 +1,307 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User management for AE users
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  password  String
+  role      UserRole @default(AE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // User preferences and settings
+  agentPersonality AgentPersonality @default(STANDARD)
+  onboardingCompleted Boolean @default(false)
+  
+  // Relationships
+  customerIntelligence CustomerIntelligence[]
+  learningProgress     LearningProgress[]
+  glossaryTerms        GlossaryTerm[]
+  analytics           UserAnalytics[]
+  
+  @@map("users")
+}
+
+enum UserRole {
+  AE
+  ADMIN
+  SALES_MANAGER
+}
+
+enum AgentPersonality {
+  STANDARD
+  JONNY_SALES
+}
+
+// Customer intelligence and onboarding materials
+model CustomerIntelligence {
+  id          String   @id @default(cuid())
+  userId      String
+  companyName String
+  domain      String?
+  industry    String?
+  
+  // Uploaded materials
+  websites    String[] // URLs
+  documents   Document[]
+  videos      String[] // YouTube URLs
+  
+  // Processed intelligence
+  techStack      Json?
+  competitors    String[]
+  keyPersonnel   Json?
+  businessContext String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("customer_intelligence")
+}
+
+// Document storage and processing
+model Document {
+  id       String @id @default(cuid())
+  filename String
+  fileType String
+  fileSize Int
+  url      String
+  
+  // Processing status
+  processed    Boolean @default(false)
+  extractedText String?
+  extractedTerms Json?
+  
+  customerIntelligenceId String?
+  customerIntelligence   CustomerIntelligence? @relation(fields: [customerIntelligenceId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("documents")
+}
+
+// Glossary and knowledge management
+model GlossaryTerm {
+  id          String @id @default(cuid())
+  term        String
+  definition  String
+  category    String?
+  tags        String[]
+  
+  // Sales context
+  salesContext    String?
+  usageExamples   String[]
+  relatedTerms    String[]
+  competitiveInfo String?
+  
+  // Metadata
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  user User @relation(fields: [createdBy], references: [id])
+  
+  @@unique([term, category])
+  @@map("glossary_terms")
+}
+
+// Learning and gamification
+model LearningProgress {
+  id     String @id @default(cuid())
+  userId String
+  
+  // Progress tracking
+  totalXP        Int @default(0)
+  currentLevel   Int @default(1)
+  streakDays     Int @default(0)
+  lastActivity   DateTime?
+  
+  // Skill areas
+  skillLevels    Json // { "competitive_intelligence": 3, "technical_knowledge": 2, etc. }
+  badges         String[]
+  certifications String[]
+  
+  // Knowledge gaps
+  knowledgeGaps  Json // Areas needing improvement
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId])
+  @@map("learning_progress")
+}
+
+// Analytics and performance tracking
+model UserAnalytics {
+  id     String @id @default(cuid())
+  userId String
+  
+  // Usage metrics
+  sessionsCount    Int @default(0)
+  questionsAsked   Int @default(0)
+  termsSearched    Int @default(0)
+  personalityUsage Json // Track usage of different personalities
+  
+  // Performance correlation
+  dealVelocity     Float?
+  winRate          Float?
+  quotaAttainment  Float?
+  
+  // Time-based metrics
+  date      DateTime @default(now())
+  weekStart DateTime
+  monthStart DateTime
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, date])
+  @@map("user_analytics")
+}
+
+// Content curation and peer contributions
+model PeerContent {
+  id          String @id @default(cuid())
+  title       String
+  content     String
+  contentType ContentType
+  category    String
+  
+  // Community validation
+  upvotes     Int @default(0)
+  downvotes   Int @default(0)
+  verified    Boolean @default(false)
+  
+  // Metadata
+  authorId    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("peer_content")
+}
+
+enum ContentType {
+  BATTLE_STORY
+  TACTICAL_TIP
+  OBJECTION_HANDLING
+  COMPETITIVE_INTEL
+  PROCESS_HACK
+}
+
+// Competitive intelligence and market feedback
+model CompetitiveIntel {
+  id          String @id @default(cuid())
+  competitor  String
+  category    IntelCategory
+  
+  // Intelligence data
+  feedback    String
+  source      String
+  sentiment   Sentiment
+  verified    Boolean @default(false)
+  
+  // Context
+  industry    String?
+  dealSize    String?
+  useCase     String?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("competitive_intel")
+}
+
+enum IntelCategory {
+  PRODUCT_WEAKNESS
+  PRICING_CONCERN
+  FEATURE_GAP
+  IMPLEMENTATION_ISSUE
+  SUPPORT_PROBLEM
+  MARKET_PERCEPTION
+}
+
+enum Sentiment {
+  POSITIVE
+  NEGATIVE
+  NEUTRAL
+}
+
+// Document integration via StackOne
+model DocumentSource {
+  id           String @id @default(cuid())
+  name         String
+  type         String // sharepoint, confluence, google_drive, etc.
+  connectionId String @unique
+  enabled      Boolean @default(true)
+  
+  // Sync status
+  syncStatus   String @default("idle") // idle, syncing, error
+  lastSync     DateTime?
+  errorMessage String?
+  
+  // Relationships
+  documents    IntegratedDocument[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("document_sources")
+}
+
+model IntegratedDocument {
+  id           String @id @default(cuid())
+  sourceId     String
+  externalId   String // ID from the source system
+  
+  // Document metadata
+  title        String
+  content      String @db.Text
+  url          String?
+  path         String
+  lastModified DateTime
+  author       String?
+  tags         String[]
+  
+  // Relationships
+  source       DocumentSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  extractedTerms ExtractedTerm[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([sourceId, externalId])
+  @@map("integrated_documents")
+}
+
+model ExtractedTerm {
+  id             String @id @default(cuid())
+  term           String
+  definition     String
+  context        String
+  confidence     Float
+  sourceDocument String
+  sourceSection  String?
+  
+  // Relationships
+  document       IntegratedDocument @relation(fields: [sourceDocument], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([term, sourceDocument])
+  @@map("extracted_terms")
+}

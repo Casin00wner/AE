@@ -1,0 +1,53 @@
+{
+  "name": "ae-productivity-agent",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:ui": "vitest --ui",
+    "test:comprehensive": "vitest run src/__tests__/comprehensive-test-suite.test.ts",
+    "test:personality": "vitest run src/lib/personality/__tests__/",
+    "test:integration": "vitest run src/lib/attio/__tests__/ src/lib/golinks/__tests__/",
+    "test:e2e": "vitest run src/__tests__/e2e/",
+    "test:performance": "vitest run src/__tests__/performance/",
+    "test:coverage": "vitest run --coverage",
+    "test:all": "npm run test:comprehensive && npm run test:personality && npm run test:integration && npm run test:e2e && npm run test:performance",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:migrate": "prisma migrate dev",
+    "db:studio": "prisma studio"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.6.0",
+    "@types/bcryptjs": "^2.4.6",
+    "autoprefixer": "^10.0.1",
+    "bcryptjs": "^2.4.3",
+    "clsx": "^2.0.0",
+    "lucide-react": "^0.543.0",
+    "next": "14.0.0",
+    "next-auth": "^4.24.5",
+    "postcss": "^8",
+    "react": "^18",
+    "react-dom": "^18",
+    "tailwind-merge": "^2.0.0",
+    "tailwindcss": "^3.3.0",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^18",
+    "@types/react-dom": "^18",
+    "@vitest/ui": "^1.0.0",
+    "eslint": "^8",
+    "eslint-config-next": "14.0.0",
+    "jsdom": "^23.0.0",
+    "prisma": "^5.6.0",
+    "typescript": "^5",
+    "vitest": "^1.0.0"
+  }
+}

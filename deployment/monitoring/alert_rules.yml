@@ -1,0 +1,106 @@
+groups:
+  - name: ae_productivity_agent_alerts
+    rules:
+      # Application health alerts
+      - alert: ApplicationDown
+        expr: up{job="ae-productivity-agent"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "AE Productivity Agent is down"
+          description: "The AE Productivity Agent application has been down for more than 1 minute."
+
+      - alert: HighErrorRate
+        expr: rate(http_requests_total{status=~"5.."}[5m]) > 0.1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is {{ $value }} errors per second over the last 5 minutes."
+
+      - alert: HighResponseTime
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High response time"
+          description: "95th percentile response time is {{ $value }} seconds."
+
+      # Database alerts
+      - alert: DatabaseDown
+        expr: up{job="postgres-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL database is down"
+          description: "The PostgreSQL database has been unreachable for more than 1 minute."
+
+      - alert: HighDatabaseConnections
+        expr: pg_stat_database_numbackends / pg_settings_max_connections > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High database connection usage"
+          description: "Database connection usage is at {{ $value | humanizePercentage }}."
+
+      # Memory and CPU alerts
+      - alert: HighMemoryUsage
+        expr: (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage"
+          description: "Memory usage is above 90% for more than 5 minutes."
+
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage"
+          description: "CPU usage is above 80% for more than 10 minutes."
+
+      # Agent-specific alerts
+      - alert: AgentInteractionFailures
+        expr: rate(agent_interactions_total{status="error"}[5m]) > 0.05
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High agent interaction failure rate"
+          description: "Agent interaction failure rate is {{ $value }} per second."
+
+      - alert: ExternalServiceDown
+        expr: external_service_health{service=~"stackone|attio|zoominfo"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "External service unavailable"
+          description: "External service {{ $labels.service }} has been unavailable for more than 2 minutes."
+
+      # Business metrics alerts
+      - alert: LowUserEngagement
+        expr: rate(agent_interactions_total[1h]) < 0.1
+        for: 30m
+        labels:
+          severity: info
+        annotations:
+          summary: "Low user engagement"
+          description: "Agent interaction rate is below expected threshold."
+
+      - alert: HighChurnRate
+        expr: rate(user_sessions_ended_total{reason="error"}[1h]) / rate(user_sessions_started_total[1h]) > 0.2
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High session churn rate due to errors"
+          description: "{{ $value | humanizePercentage }} of user sessions are ending due to errors."
